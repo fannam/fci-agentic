@@ -18,6 +18,13 @@ of type `g2-standard-8`. In its terminal:
 
 ```bash
 git clone https://github.com/fannam/fci-agentic.git && cd fci-agentic   # private: sign in to GitHub first
+nohup scripts/all.sh > all.log 2>&1 &    # does everything, and keeps going if the browser disconnects
+tail -f all.log                          # watch it; Ctrl+C only stops watching
+```
+
+Or step by step:
+
+```bash
 scripts/setup.sh                      # once
 tmux new -s eval                      # keeps running if the browser disconnects
 scripts/run_vi.sh quick               # a few cases, to check that everything works

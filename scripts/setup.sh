@@ -18,9 +18,12 @@ uv sync
 echo "== vLLM with Dory2.0 support (pinned; takes several minutes)"
 # Dory2.0 is not in a vLLM release yet: https://github.com/vllm-project/vllm/pull/69214
 [ -x .venv-vllm/bin/python ] || uv venv --python 3.12 .venv-vllm
-VLLM_USE_PRECOMPILED=1 VLLM_PRECOMPILED_WHEEL_COMMIT=0b5a44fe08c86883a71223ec2920865ca5c1a227 \
-  uv pip install --python .venv-vllm/bin/python --torch-backend=auto \
-  "git+https://github.com/fladhak/vllm.git@ff70447f1857821d232112f52091037130156fb5"
+install_vllm() {
+  VLLM_USE_PRECOMPILED=1 VLLM_PRECOMPILED_WHEEL_COMMIT=0b5a44fe08c86883a71223ec2920865ca5c1a227 \
+    uv pip install --python .venv-vllm/bin/python --torch-backend=auto \
+    "git+https://github.com/fladhak/vllm.git@ff70447f1857821d232112f52091037130156fb5"
+}
+install_vllm || { echo "Retrying in 10 s"; sleep 10; install_vllm; } || { echo "Last try in 60 s"; sleep 60; install_vllm; }
 .venv-vllm/bin/python -c 'import torch, vllm; assert torch.cuda.is_available(), "PyTorch cannot see the GPU: the driver may be too old"; print("vllm", vllm.__version__, "torch", torch.__version__, torch.cuda.get_device_name(0))'
 
 echo "== Sandbox for code the model writes"

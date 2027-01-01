@@ -53,6 +53,9 @@ def cmd_run(a):
             mark = "ERROR " + row["error"][:160] if "error" in row else "pass" if row["grade"]["ok"] else "fail"
             print(f"[{i}/{len(jobs)}] {row['id']} {row['lang']} #{row['repeat']} {mark} ({row['seconds']}s)", file=sys.stderr)
     print(render(out))
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    if sum("error" in r for r in rows) * 2 > len(rows):
+        sys.exit("Most runs failed for technical reasons, so this result is not usable")
 
 
 def cmd_show(a):
