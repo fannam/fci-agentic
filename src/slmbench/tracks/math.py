@@ -5,7 +5,7 @@ from functools import cache
 from itertools import product
 from math import comb, gcd
 
-from . import Case
+from . import Case, vi
 
 
 def binary_runs(n, k, m):
@@ -170,7 +170,10 @@ def extract_int(text: str) -> int | None:
     return None
 
 
-def _case(fn, params, text, i):
+def _case(fn, params, text, i, lang):
+    end = "Finish with one line: ANSWER: <integer>"
+    if lang == "vi":
+        text, end = vi.MATH[fn.__name__], vi.ANSWER
     shown = [("{" + ", ".join(map(str, p)) + "}") if isinstance(p, tuple) else p for p in params]
     want = fn(*params)
 
@@ -179,9 +182,8 @@ def _case(fn, params, text, i):
         return {"ok": got == want, "got": str(got), "want": str(want)}
 
     return Case(f"math/{fn.__name__}/{i}", "math",
-                text.format(*shown) + "\n\nFinish with one line: ANSWER: <integer>",
-                lambda: ([], {}, grade))
+                text.format(*shown) + "\n\n" + end, lambda: ([], {}, grade), lang)
 
 
-def cases():
-    return [_case(fn, p, text, i) for fn, params, text in FAMILIES for i, p in enumerate(params)]
+def cases(lang="en"):
+    return [_case(fn, p, text, i, lang) for fn, params, text in FAMILIES for i, p in enumerate(params)]

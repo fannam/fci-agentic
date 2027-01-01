@@ -6,7 +6,7 @@ from bisect import bisect_right, insort
 from collections import OrderedDict
 
 from ..sandbox import grade_function
-from . import Case
+from . import Case, vi
 
 
 def best_intervals(intervals, k):
@@ -351,7 +351,7 @@ def extract_code(text: str) -> str:
     return blocks[-1] if blocks else ""
 
 
-def _case(fn, gen, signature, text):
+def _case(fn, gen, signature, text, lang):
     def grade(answer):
         code = extract_code(answer)
         if not code:
@@ -360,8 +360,10 @@ def _case(fn, gen, signature, text):
 
     prompt = (f"Write a Python 3.12 function `{signature}`.\n\n{text}\n\nUse only the standard library. All hidden "
               "tests must pass, and they include large inputs. Finish with the complete solution in one ```python block.")
-    return Case(f"coding/{fn.__name__}", "coding", prompt, lambda: ([], {}, grade))
+    if lang == "vi":
+        prompt = vi.CODE_PROMPT.format(signature=signature, text=vi.CODING[fn.__name__])
+    return Case(f"coding/{fn.__name__}", "coding", prompt, lambda: ([], {}, grade), lang)
 
 
-def cases():
-    return [_case(*p) for p in PROBLEMS]
+def cases(lang="en"):
+    return [_case(*p, lang) for p in PROBLEMS]

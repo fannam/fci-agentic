@@ -1,4 +1,6 @@
 .venv/
+.venv-vllm/
+logs/
 __pycache__/
 *.egg-info/
 .pytest_cache/
@@ -9,3 +11,4 @@ weights/
 .env
 *.key
 *credentials*.json
+data/

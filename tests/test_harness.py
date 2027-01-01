@@ -8,7 +8,7 @@ import pytest
 
 from slmbench import agent, sandbox
 from slmbench.client import Client
-from slmbench.report import summarize
+from slmbench.report import language_gap, summarize
 from slmbench.tracks import coding as C
 
 
@@ -67,10 +67,29 @@ def test_cut_off_reply_runs_no_tools(server):
     assert ep.stop == "budget" and ep.messages[-1]["role"] == "assistant"
 
 
-def test_sandbox_isolation():
+@pytest.fixture(params=["docker", "local"])
+def sandbox_mode(request, monkeypatch):
+    monkeypatch.setenv("SLMBENCH_SANDBOX", request.param)
+    sandbox.mode.cache_clear()
+    yield request.param
+    sandbox.mode.cache_clear()
+
+
+def test_local_sandbox_hides_environment_and_limits_memory(monkeypatch):
+    monkeypatch.setenv("SLMBENCH_SANDBOX", "local")
+    monkeypatch.setenv("SECRET_TOKEN", "leak")
+    sandbox.mode.cache_clear()
+    out = sandbox.run_python("import os\nprint(os.environ.get('SECRET_TOKEN'))\n"
+                             "try: bytearray(3 << 30); print('BIG')\nexcept MemoryError: print('capped')").output
+    sandbox.mode.cache_clear()
+    assert out.split() == ["None", "capped"]
+
+
+def test_sandbox_isolation(sandbox_mode):
     code = ("import socket\ntry:\n socket.create_connection(('1.1.1.1', 53), 2); print('ONLINE')\n"
             "except OSError: print('offline')\n"
             "try:\n open('/x', 'w'); print('WRITABLE')\nexcept OSError: print('read-only')")
+    # Locally the root folder is protected by normal file permissions.
     assert sandbox.run_python(code).output.split() == ["offline", "read-only"]
     assert sandbox.run_python("while True: pass", timeout=1).timed_out
 
@@ -86,7 +105,7 @@ def test_reference_solutions_pass_in_time(fn, gen):
     assert r["ok"], r
 
 
-def test_grader_rejects_bad_solutions():
+def test_grader_rejects_bad_solutions(sandbox_mode):
     tests = [[[1], 2], [[2], 3]]
     assert sandbox.grade_function("def f(x):\n print('hi')\n return x+1", "f", tests)["ok"]
     for bad in ("def f(x): return 2", "def g(x): return x+1", "def f(x): exit()", "syntax error",
@@ -98,3 +117,28 @@ def test_report_weights():
     row = lambda t, i, ok: {"track": t, "id": i, "grade": {"ok": ok}, "tokens": 10, "stop": "done"}
     s = summarize([row("coding", "a", True), row("coding", "b", False), row("math", "a", True), row("tools", "a", False)])
     assert s["weighted"]["score"] == pytest.approx(0.35 * 0.5 + 0.30)
+
+
+def test_language_gap_is_paired():
+    row = lambda i, lang, ok: {"id": i, "lang": lang, "grade": {"ok": ok}}
+    g = language_gap([row("a", "en", True), row("a", "vi", False), row("b", "en", True), row("b", "vi", True),
+                      row("c", "en", False)])
+    assert (g["cases"], g["gap"], g["se"]) == (2, -0.5, 0.5)
+
+
+def test_resume_skips_finished_cases(server, tmp_path, monkeypatch):
+    from slmbench import cli
+    client, script, seen = server
+    out = tmp_path / "run.jsonl"
+    argv = ["slmbench", "run", "--config", "configs/dory2-4b.toml", "--base-url", client.url.removesuffix("/chat/completions"),
+            "--track", "math", "--limit", "3", "--out", str(out), "--concurrency", "1"]
+    script += [({"content": "ANSWER: 1"}, 1, "stop")] * 4
+    monkeypatch.setattr("sys.argv", argv)
+    cli.main()
+    lines = out.read_text().splitlines()
+    out.write_text("\n".join(lines[:2]) + "\n" + lines[2][:40])  # as if the machine stopped while writing
+    with pytest.raises(SystemExit):
+        cli.main()
+    monkeypatch.setattr("sys.argv", [*argv, "--resume"])
+    cli.main()
+    assert len(out.read_text().splitlines()) == 3 and len(seen) == 4

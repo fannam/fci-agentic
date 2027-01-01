@@ -8,6 +8,40 @@ open model with fewer than 5B parameters does on coding (35%), math (30%) and to
 cases are only visible after applying, which also starts the seven-day clock. Use scores here to compare
 models and settings, not to predict the official result.
 
+## Run the Vietnamese test on Vertex AI
+
+Does Dory2.0-4B do worse in Vietnamese than in English? This runs 241 questions in both languages and
+reports the gap. FPT's hidden test is half Vietnamese.
+
+You need a Linux machine with a 24 GB GPU (L4) and 40 GB of free disk, such as a Vertex AI Workbench instance
+of type `g2-standard-8`. In its terminal:
+
+```bash
+git clone https://github.com/fannam/fci-agentic.git && cd fci-agentic   # private: sign in to GitHub first
+scripts/setup.sh                      # once
+tmux new -s eval                      # keeps running if the browser disconnects
+scripts/run_vi.sh quick               # a few cases, to check that everything works
+scripts/run_vi.sh && LOOPS=4 scripts/run_vi.sh    # the full test, at 2 and then 4 loops
+```
+
+If it stops, run the same command again: finished cases are kept. The report is saved in
+`runs/vi-dory2-loops2-full.txt` and every conversation in the `.jsonl` file beside it. **Stop the instance
+afterwards, because it is billed while it is on.**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LOOPS` | 2 | Dory's thinking depth, 1 to 4: higher is slower and usually more accurate |
+| `REPEATS` | 3 | Times each question is asked. The first pass over all questions finishes before the second starts |
+| `CONCURRENCY` | 16 | Cases run at once. Lower it if the GPU runs out of memory |
+
+To see the score so far, in a second terminal: `uv run slmbench report runs/vi-dory2-loops2-full.jsonl`
+
+### Sandbox
+
+Code written by the model runs in Docker when it is available. Otherwise it runs as a local process with no
+network and limited memory, which can still read files on the machine. If neither works, the run stops and says
+so. `SLMBENCH_SANDBOX=unsafe` turns network isolation off: use it only on a machine without anything private.
+
 ## What is here
 
 | Track | Cases | Passing means |
@@ -16,41 +50,25 @@ models and settings, not to predict the official result.
 | math | 20 | The final integer is exactly right |
 | tools | 20 | Every claim in the batch has the right decision and reason |
 
-The model gets a `python` tool that runs in a Docker container with no network, a read-only disk and only the
-standard library. All turns of a case share one token budget.
+These are our own cases, in English and Vietnamese. Two public sets, downloaded when first used, have the same
+questions in both languages: [PolyMath](https://huggingface.co/datasets/Qwen/PolyMath) (111 hard math questions
+with integer answers) and [HumanEval-XL](https://huggingface.co/datasets/iNeil77/HumanEval-XL) (80 easy Python
+functions).
 
-## Use
+The model gets a `python` tool with no network and only the standard library. All turns of a case share one
+token budget.
 
-Needs Docker and [uv](https://docs.astral.sh/uv/).
+## Other commands
 
 ```bash
-uv sync
-uv run pytest -q
-uv run slmbench show --track tools --limit 1                          # read a case
-uv run slmbench run --config configs/dory2-4b.toml --limit 2          # quick check
-uv run slmbench run --config configs/dory2-4b.toml --repeats 3        # full comparison
+uv run pytest -q                                                              # needs Docker
+uv run slmbench show --track tools --lang vi --limit 1                        # read a case
+LOOPS=2 scripts/serve.sh dory2-4b                                             # only start the model
+uv run slmbench run --config configs/dory2-4b.toml --lang vi --repeats 3      # our cases, in Vietnamese
 uv run slmbench report runs/<file>.jsonl
 ```
 
-Each line of a run file holds the full conversation, for studying failures. Runs that fail for technical
-reasons are reported separately and not scored.
-
-## Serve a model (24 GB GPU)
-
-```bash
-scripts/serve.sh qwen3.5-4b
-LOOPS=2 scripts/serve.sh dory2-4b      # LOOPS 1-4: higher is slower and usually more accurate
-```
-
-Qwen3.5 needs a recent vLLM. Dory2.0 needs the branch named on its
-[model card](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16):
-
-```bash
-VLLM_USE_PRECOMPILED=1 VLLM_PRECOMPILED_WHEEL_COMMIT=0b5a44fe08c86883a71223ec2920865ca5c1a227 \
-  uv pip install "git+https://github.com/fladhak/vllm.git@dory2-rebase-20261103"
-```
-
-These launch commands follow the model cards and have not been run on an L4 yet.
+Runs that fail for technical reasons are reported separately and not scored.
 
 ## Candidate models
 
@@ -58,8 +76,8 @@ Parameter counts come from the Hugging Face files, checked 2027-01-01.
 
 | Model | Parameters | License | Note |
 |---|---|---|---|
-| NVIDIA Dory2.0-4B | 4.12B | OpenMDW-1.1 | Top candidate on its maker's own benchmarks |
-| Qwen3.5-4B | 4.66B | Apache-2.0 | Well-supported baseline |
+| NVIDIA Dory2.0-4B | 4.12B | OpenMDW-1.1 | Our choice: used by 79 of 84 entries on FPT's leaderboard (2027-01-01) |
+| Qwen3.5-4B | 4.66B | Apache-2.0 | Scored 4.4 untouched in FPT's own run, against 24.6 for Dory |
 | Ministral-3-3B-Reasoning | 3.85B | Apache-2.0 | Not configured yet |
 | Granite-4.2-3B | 3.66B | Apache-2.0 | Not configured yet |
 | SmolLM3-3B | 3.08B | Apache-2.0 | Not configured yet |

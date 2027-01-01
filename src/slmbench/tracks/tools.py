@@ -2,7 +2,7 @@
 import random
 from collections import Counter
 
-from . import Case
+from . import Case, vi
 
 DEPTS = ["Sales", "Platform", "Support"]
 CATEGORIES = ["travel", "software", "meals", "equipment"]
@@ -105,7 +105,7 @@ SCHEMAS = [
 ]
 
 
-def _case(seed, n):
+def _case(seed, n, lang):
     claims, rules, want = generate(seed, n)
     by_id = {c["id"]: c for c in claims}
 
@@ -139,8 +139,9 @@ def _case(seed, n):
         return SCHEMAS, handlers, grade
 
     budgets = ", ".join(f"{d} {v}" for d, v in rules["budgets"].items())
-    return Case(f"tools/claims{n}/{seed}", "tools", POLICY.format(**{**rules, "budgets": budgets}), start)
+    return Case(f"tools/claims{n}/{seed}", "tools",
+                (vi.POLICY if lang == "vi" else POLICY).format(**{**rules, "budgets": budgets}), start, lang)
 
 
-def cases():
-    return [_case(seed, n) for n in (8, 12, 16, 20) for seed in range(5)]
+def cases(lang="en"):
+    return [_case(seed, n, lang) for n in (8, 12, 16, 20) for seed in range(5)]

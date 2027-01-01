@@ -206,3 +206,16 @@ def test_answer_parsing():
 def test_case_counts_and_unique_ids():
     ids = [c.id for t in ("coding", "math", "tools") for c in load(t)]
     assert len(ids) == len(set(ids)) == 50
+
+
+def test_vietnamese_cases_match_english():
+    """Same IDs, and no number lost in translation (1.000 in Vietnamese is 1,000 in English)."""
+    import re
+    import unicodedata
+    nums = lambda s: sorted(re.findall(r"\d+", re.sub(r"(?<=\d)[.,](?=\d{3})", "", s.replace("zero", "0"))))
+    for t in ("coding", "math", "tools"):
+        en, vi = load(t), load(t, "vi")
+        assert [c.id for c in en] == [c.id for c in vi]
+        for a, b in zip(en, vi):
+            assert b.lang == "vi" and unicodedata.is_normalized("NFC", b.prompt) and a.prompt != b.prompt
+            assert set(nums(a.prompt)) == set(nums(b.prompt)), a.id
