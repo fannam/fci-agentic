@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$PWD/.venv-vllm/bin:$PATH"
-common=(--host 127.0.0.1 --port 8000 --max-model-len "${MAX_LEN:-32768}" --gpu-memory-utilization "${GPU_MEM:-0.9}" --enable-auto-tool-choice --tool-call-parser qwen3_coder)
+# CUDA graphs take about 2 GB on top of the GPU_MEM share, so 0.9 runs out of memory on an L4.
+common=(--host 127.0.0.1 --port 8000 --max-model-len "${MAX_LEN:-32768}" --gpu-memory-utilization "${GPU_MEM:-0.82}" --max-num-seqs 32 --enable-auto-tool-choice --tool-call-parser qwen3_coder)
 case "${1:-}" in
   dory2-4b)
     draft=()  # drafting at 1 loop speeds up runs with 2 or more loops

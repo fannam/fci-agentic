@@ -39,7 +39,8 @@ afterwards, because it is billed while it is on.**
 |---|---|---|
 | `LOOPS` | 2 | Dory's thinking depth, 1 to 4: higher is slower and usually more accurate |
 | `REPEATS` | 3 | Times each question is asked. The first pass over all questions finishes before the second starts |
-| `CONCURRENCY` | 16 | Cases run at once. Lower it if the GPU runs out of memory |
+| `CONCURRENCY` | 16 | Cases run at once, 32 at most |
+| `GPU_MEM` | 0.82 | Share of GPU memory for the model. Lower it if the log says `CUDA out of memory` |
 
 To see the score so far, in a second terminal: `uv run slmbench report runs/vi-dory2-loops2-full.jsonl`
 
