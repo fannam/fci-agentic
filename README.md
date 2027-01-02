@@ -31,8 +31,11 @@ scripts/run_vi.sh quick               # a few cases, to check that everything wo
 scripts/run_vi.sh && LOOPS=4 scripts/run_vi.sh    # the full test, at 2 and then 4 loops
 ```
 
-`scripts/hard.sh` pauses a run in progress, tests how limits such as "at most 7 days" are understood plus harder
-cases for all three tracks, then continues the paused run.
+`scripts/hard.sh` pauses a run in progress, runs the popular hard benchmarks, then our own limit-wording and harder
+cases, and continues the earlier run. The popular ones are AIME 2026 and 2024 (math), the 40 newest hard
+[LiveCodeBench](https://livecodebench.github.io) problems (coding) and the 40 telecom test tasks of
+[tau2-bench](https://github.com/sierra-research/tau2-bench) in solo mode (tool use). Questions and grading are the
+official ones, but the token budget and Python tool are FPT's, so don't compare these scores with public leaderboards.
 
 If it stops, run the same command again: finished cases are kept. The report is saved in
 `runs/vi-dory2-loops2-full.txt` and every conversation in the `.jsonl` file beside it. **Stop the instance

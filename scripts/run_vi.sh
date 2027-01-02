@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Vietnamese vs English test of Dory2.0-4B: starts the server, runs every case, prints the report.
-# Usage: scripts/run_vi.sh [quick|full|hard]
+# Usage: scripts/run_vi.sh [quick|full|popular|hard]
 #   quick  a few cases, to check that everything works
 #   full   our first cases, PolyMath and HumanEval-XL
+#   popular  AIME 2026 and 2024, hard LiveCodeBench problems and tau2-bench (only AIME 2024 has Vietnamese)
 #   hard   how limits such as "at most 7 days" are understood, and harder cases for all three tracks
 # Settings: LOOPS=1-4 (default 2), REPEATS (default 3, quick 1), CONCURRENCY (default 16). Run it again to continue after an interruption.
 set -euo pipefail
@@ -15,7 +16,8 @@ case "$size" in
   quick) limit=(--limit 2); repeats=1 ;;
   full) limit=(); repeats=3 ;;
   hard) limit=(); repeats=1; suites=(--suite phrasing --suite wording --suite hard) ;;
-  *) echo "usage: $0 [quick|full|hard]"; exit 2 ;;
+  popular) limit=(); repeats=1; suites=(--suite popular --suite aime24); scripts/get_popular.sh ;;
+  *) echo "usage: $0 [quick|full|popular|hard]"; exit 2 ;;
 esac
 mkdir -p logs runs
 log="logs/server-loops$LOOPS.log"
