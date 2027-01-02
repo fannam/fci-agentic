@@ -61,6 +61,15 @@ def render(path: Path) -> str:
     if gaps:
         lines.append("\nVietnamese minus English, same cases:")
         lines += [f"{suite:<11}{t:<9}{g['cases']:>6} cases{g['gap']:>+8.1%} +/- {g['se']:.1%}" for (suite, t), g in gaps]
+    by_phrase = defaultdict(list)
+    for r in graded:
+        if r.get("suite") in ("phrasing", "wording"):
+            by_phrase[r["suite"], r["id"].split("/")[1], r["lang"]].append(r["grade"]["ok"])
+    if by_phrase:
+        lines.append("\nCorrect by wording of the limit:")
+        for suite, name in dict.fromkeys((s, n) for s, n, _ in by_phrase):
+            en, vn = (by_phrase.get((suite, name, k), []) for k in ("en", "vi"))
+            lines.append(f"{suite:<11}{name:<14}English {sum(en)}/{len(en):<6}Vietnamese {sum(vn)}/{len(vn)}")
     if errors := len(rows) - len(graded):
         lines.append(f"WARNING: {errors} runs failed for technical reasons and are not scored")
     return "\n".join(lines)

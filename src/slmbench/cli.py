@@ -19,7 +19,7 @@ def _one(client, suite, case, cfg, rep):
         tools, handlers, grade = case.start()
         system = cfg.get("system", {})
         ep = run_episode(client, case.prompt, system.get(case.track, system.get("default", "")), tools, handlers,
-                         cfg.get("token_budget", TOKEN_BUDGET), cfg.get("max_turns", 40), seed=rep)
+                         cfg.get("token_budget", TOKEN_BUDGET), cfg.get("max_turns", 200), seed=rep)
         row |= {"grade": grade(ep.answer), "stop": ep.stop, "tokens": ep.tokens, "turns": ep.turns,
                 "messages": ep.messages}
     except Exception as e:  # keep the run going, but record this apart from wrong answers

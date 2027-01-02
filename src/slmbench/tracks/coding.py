@@ -351,7 +351,7 @@ def extract_code(text: str) -> str:
     return blocks[-1] if blocks else ""
 
 
-def _case(fn, gen, signature, text, lang):
+def _case(fn, gen, signature, text, lang, text_vi=None):
     def grade(answer):
         code = extract_code(answer)
         if not code:
@@ -361,7 +361,7 @@ def _case(fn, gen, signature, text, lang):
     prompt = (f"Write a Python 3.12 function `{signature}`.\n\n{text}\n\nUse only the standard library. All hidden "
               "tests must pass, and they include large inputs. Finish with the complete solution in one ```python block.")
     if lang == "vi":
-        prompt = vi.CODE_PROMPT.format(signature=signature, text=vi.CODING[fn.__name__])
+        prompt = vi.CODE_PROMPT.format(signature=signature, text=text_vi or vi.CODING[fn.__name__])
     return Case(f"coding/{fn.__name__}", "coding", prompt, lambda: ([], {}, grade), lang)
 
 

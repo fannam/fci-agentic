@@ -59,7 +59,7 @@ def _call_tool(call: dict, handlers: dict) -> str:
 
 
 def run_episode(client, prompt: str, system: str = "", tools: list = (), handlers: dict | None = None,
-                budget: int = TOKEN_BUDGET, max_turns: int = 40, seed: int | None = None) -> Episode:
+                budget: int = TOKEN_BUDGET, max_turns: int = 200, seed: int | None = None) -> Episode:
     ep = Episode()
     if system:
         ep.messages.append({"role": "system", "content": system})

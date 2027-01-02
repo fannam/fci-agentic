@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
 # Vietnamese vs English test of Dory2.0-4B: starts the server, runs every case, prints the report.
-# Usage: scripts/run_vi.sh [quick|full]     quick = a few cases, to check that everything works
+# Usage: scripts/run_vi.sh [quick|full|hard]
+#   quick  a few cases, to check that everything works
+#   full   our first cases, PolyMath and HumanEval-XL
+#   hard   how limits such as "at most 7 days" are understood, and harder cases for all three tracks
 # Settings: LOOPS=1-4 (default 2), REPEATS (default 3, quick 1), CONCURRENCY (default 16). Run it again to continue after an interruption.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 unset VIRTUAL_ENV PYTHONPATH
 export PATH="$HOME/.local/bin:$PATH" LOOPS="${LOOPS:-2}"
 size="${1:-full}"
-case "$size" in quick) limit=(--limit 2); repeats=1 ;; full) limit=(); repeats=3 ;; *) echo "usage: $0 [quick|full]"; exit 2 ;; esac
+suites=(--suite ours --suite polymath --suite humaneval)
+case "$size" in
+  quick) limit=(--limit 2); repeats=1 ;;
+  full) limit=(); repeats=3 ;;
+  hard) limit=(); repeats=1; suites=(--suite phrasing --suite wording --suite hard) ;;
+  *) echo "usage: $0 [quick|full|hard]"; exit 2 ;;
+esac
 mkdir -p logs runs
 log="logs/server-loops$LOOPS.log"
 
@@ -47,7 +56,7 @@ done
 curl -sf http://127.0.0.1:8000/health >/dev/null || { echo "The server was not ready after 30 minutes. See $log"; exit 1; }
 
 start=$SECONDS
-uv run slmbench run --config configs/dory2-4b.toml --suite ours --suite polymath --suite humaneval \
+uv run slmbench run --config configs/dory2-4b.toml "${suites[@]}" \
   --lang en --lang vi "${limit[@]}" --repeats "${REPEATS:-$repeats}" --concurrency "${CONCURRENCY:-16}" --out "$out" --resume \
   | tee "$report"
 echo "Took $(((SECONDS - start) / 60)) min. Report saved to $report"

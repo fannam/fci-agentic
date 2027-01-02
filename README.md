@@ -31,6 +31,9 @@ scripts/run_vi.sh quick               # a few cases, to check that everything wo
 scripts/run_vi.sh && LOOPS=4 scripts/run_vi.sh    # the full test, at 2 and then 4 loops
 ```
 
+`scripts/hard.sh` pauses a run in progress, tests how limits such as "at most 7 days" are understood plus harder
+cases for all three tracks, then continues the paused run.
+
 If it stops, run the same command again: finished cases are kept. The report is saved in
 `runs/vi-dory2-loops2-full.txt` and every conversation in the `.jsonl` file beside it. **Stop the instance
 afterwards, because it is billed while it is on.**

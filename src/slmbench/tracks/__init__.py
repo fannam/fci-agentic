@@ -3,7 +3,8 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 WEIGHTS = {"coding": 0.35, "math": 0.30, "tools": 0.35}
-SUITES = {"ours": list(WEIGHTS), "polymath": ["math"], "humaneval": ["coding"]}
+SUITES = {"ours": list(WEIGHTS), "polymath": ["math"], "humaneval": ["coding"],
+          "phrasing": ["tools"], "wording": ["tools"], "hard": list(WEIGHTS)}
 
 
 @dataclass
@@ -18,7 +19,9 @@ class Case:
 
 
 def load(track: str, lang: str = "en", suite: str = "ours") -> list[Case]:
-    from . import coding, math, public, tools
-    if suite != "ours":
+    from . import coding, hard, math, phrases, public, tools
+    if suite in ("polymath", "humaneval"):
         return getattr(public, suite)(lang)
+    if suite != "ours":
+        return getattr(hard if suite == "hard" else phrases, suite)(track, lang)
     return {"coding": coding, "math": math, "tools": tools}[track].cases(lang)

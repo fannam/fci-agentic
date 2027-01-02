@@ -92,22 +92,30 @@ def _schema(name, description, properties):
         "parameters": {"type": "object", "properties": properties, "required": list(properties)}}}
 
 
-SCHEMAS = [
-    _schema("list_claims", "List the ID and day of every claim, in no particular order.", {}),
-    _schema("get_claim", "Get all details of one claim.", {"claim_id": {"type": "string"}}),
-    _schema("submit_decisions", "Record final decisions for one or more claims.", {
-        "decisions": {"type": "array", "items": {
-            "type": "object",
-            "properties": {"claim_id": {"type": "string"},
-                           "decision": {"type": "string", "enum": ["approve", "reject", "escalate"]},
-                           "reason": {"type": "string", "enum": REASONS}},
-            "required": ["claim_id", "decision", "reason"]}}}),
-]
+def _schemas(reasons, show_day):
+    return [
+        _schema("list_claims", f"List the ID{' and day' if show_day else ''} of every claim, in no particular order.", {}),
+        _schema("get_claim", "Get all details of one claim.", {"claim_id": {"type": "string"}}),
+        _schema("submit_decisions", "Record final decisions for one or more claims.", {
+            "decisions": {"type": "array", "items": {
+                "type": "object",
+                "properties": {"claim_id": {"type": "string"},
+                               "decision": {"type": "string", "enum": ["approve", "reject", "escalate"]},
+                               "reason": {"type": "string", "enum": reasons}},
+                "required": ["claim_id", "decision", "reason"]}}}),
+    ]
 
 
-def _case(seed, n, lang):
+def _case(seed, n, lang, policy=None):
     claims, rules, want = generate(seed, n)
+    budgets = ", ".join(f"{d} {v}" for d, v in rules["budgets"].items())
+    text = (policy or (vi.POLICY if lang == "vi" else POLICY)).format(**{**rules, "budgets": budgets})
+    return make_case(f"tools/claims{n}/{seed}", text, claims, want, REASONS, lang)
+
+
+def make_case(cid, prompt, claims, want, reasons, lang, show_day=True):
     by_id = {c["id"]: c for c in claims}
+    schemas = _schemas(reasons, show_day)
 
     def start():
         made = {}
@@ -134,13 +142,11 @@ def _case(seed, n, lang):
             right = sum(made.get(i) == d for i, d in want.items())
             return {"ok": right == len(want), "right": right, "total": len(want), "undecided": len(want) - len(made)}
 
-        handlers = {"list_claims": lambda: [{"id": c["id"], "day": c["day"]} for c in claims],
+        handlers = {"list_claims": lambda: [{"id": c["id"], **({"day": c["day"]} if show_day else {})} for c in claims],
                     "get_claim": get_claim, "submit_decisions": submit_decisions}
-        return SCHEMAS, handlers, grade
+        return schemas, handlers, grade
 
-    budgets = ", ".join(f"{d} {v}" for d, v in rules["budgets"].items())
-    return Case(f"tools/claims{n}/{seed}", "tools",
-                (vi.POLICY if lang == "vi" else POLICY).format(**{**rules, "budgets": budgets}), start, lang)
+    return Case(cid, "tools", prompt, start, lang)
 
 
 def cases(lang="en"):
