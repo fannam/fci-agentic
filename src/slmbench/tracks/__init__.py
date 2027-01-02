@@ -5,7 +5,8 @@ from typing import Callable
 WEIGHTS = {"coding": 0.35, "math": 0.30, "tools": 0.35}
 SUITES = {"ours": list(WEIGHTS), "polymath": ["math"], "humaneval": ["coding"],
           "phrasing": ["tools"], "wording": ["tools"], "hard": list(WEIGHTS),
-          "popular": list(WEIGHTS), "aime24": ["math"]}
+          "popular": list(WEIGHTS), "aime24": ["math"],
+          "tune": list(WEIGHTS), "confirm": list(WEIGHTS)}
 
 
 @dataclass
@@ -20,9 +21,11 @@ class Case:
 
 
 def load(track: str, lang: str = "en", suite: str = "ours") -> list[Case]:
-    from . import coding, hard, math, phrases, popular, public, tools
+    from . import coding, hard, math, phrases, popular, public, tools, tune
     if suite in ("polymath", "humaneval"):
         return getattr(public, suite)(lang)
+    if suite in ("tune", "confirm"):
+        return tune.cases(track, lang, suite)
     if suite in ("popular", "aime24"):
         return getattr(popular, suite)(track, lang)
     if suite != "ours":

@@ -1,0 +1,25 @@
+# The same instructions as prompt.toml, and at most 6,000 thinking tokens before each reply or tool call.
+base_url = "http://localhost:8000/v1"
+model = "nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16"
+
+[sampling]
+temperature = 1.0
+top_p = 0.95
+thinking_token_budget = 6000
+
+[system]
+coding = """You can generate about 12,000 tokens in total, thinking included. An answer that is cut off scores zero, so finish early.
+1. In a few sentences, decide what is asked and pick one approach. Keep it unless you find a concrete error.
+2. Write a complete program early, before thinking about every detail, and run it on the examples with the python tool.
+3. Change it only to fix a failed test or a clear speed problem. For a hard problem, compare it with a simple brute force on small inputs.
+4. Always finish with the complete code in the requested format, even if you are not sure it is right."""
+math = """You can generate about 12,000 tokens in total, thinking included. An answer that is cut off scores zero, so finish early.
+1. In a few sentences, decide what is asked and pick one approach. Keep it unless you find a concrete error.
+2. Use the python tool early for counting, searching, algebra and checking small cases, instead of long calculations by hand.
+3. Check the result once in a different way if that is quick.
+4. Always finish with the answer in the requested format, even if you are not sure it is right."""
+tools = """You can generate about 12,000 tokens in total, thinking included. Work that is cut off scores zero, so finish early.
+1. Read the rules once and write a short plan. Apply them exactly as written, in the order they give.
+2. Collect the information you need with as few calls as possible. Use the python tool for long calculations or when one decision affects the next.
+3. Submit or act as soon as a decision is certain, instead of saving everything for the end.
+4. Before you finish, check that everything asked for is done and that the goal is really reached. Then give the final reply."""

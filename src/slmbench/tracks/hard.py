@@ -9,7 +9,7 @@ def _answer(fn, params):
     return fn(*params)
 
 
-def hard(track, lang):
+def hard(track, lang, seeds=range(4)):
     out = []
     if track == "math":
         for fn, params, en, vn in hard_math.FAMILIES:
@@ -18,7 +18,7 @@ def hard(track, lang):
         out = [coding._case(fn, gen, sig, en, lang, vn) for fn, gen, sig, en, vn in hard_coding.PROBLEMS]
     else:
         for n in (10, 14, 18):
-            for seed in range(4):
+            for seed in seeds:
                 made = hard_tools.generate(seed, n)
                 out.append(tools.make_case(f"tools/batch{n}/{seed}", hard_tools.policy(seed, made[1], lang), made[0], made[2],
                                            hard_tools.REASONS, lang, show_day=False))

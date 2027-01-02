@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .agent import TOKEN_BUDGET, run_episode
 from .client import Client
+from .compare import compare
 from .report import render
 from .tracks import SUITES, WEIGHTS, load
 
@@ -35,6 +36,17 @@ def cmd_run(a):
     out = Path(a.out or f"runs/{Path(a.config).stem}-{time.strftime('%Y%m%d-%H%M%S')}.jsonl")
     out.parent.mkdir(parents=True, exist_ok=True)
     jobs = [(s, c, r) for r in range(a.repeats) for s, c in picked]
+    if a.reuse and not out.exists():
+        wanted = {(c.track, c.id, c.lang, r): s for s, c, r in jobs}
+        found = {}
+        for old in a.reuse:
+            for line in Path(old).read_text().splitlines() if Path(old).exists() else []:
+                row = json.loads(line) if line.endswith("}") else {}
+                key = tuple(row.get(k) for k in ("track", "id", "lang", "repeat"))
+                if "grade" in row and key in wanted:
+                    found.setdefault(key, row | {"suite": wanted[key]})
+        out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in found.values()))
+        print(f"reusing {len(found)} answers from earlier runs", file=sys.stderr)
     if out.exists():
         if not a.resume:
             sys.exit(f"{out} already exists: add --resume to continue it, or choose another --out")
@@ -77,6 +89,7 @@ def main():
     r.add_argument("--concurrency", type=int, default=4)
     r.add_argument("--out")
     r.add_argument("--resume", action="store_true", help="continue an interrupted --out file")
+    r.add_argument("--reuse", action="append", help="copy matching answers from an earlier run with the same settings")
     r.set_defaults(func=cmd_run)
     s = sub.add_parser("show", help="print case prompts")
     s.add_argument("--track", required=True, choices=list(WEIGHTS))
@@ -87,5 +100,9 @@ def main():
     q = sub.add_parser("report", help="score a saved run")
     q.add_argument("path", type=Path)
     q.set_defaults(func=lambda a: print(render(a.path)))
+    c = sub.add_parser("compare", help="compare settings that ran the same cases; the first is the baseline")
+    c.add_argument("paths", nargs="+")
+    c.add_argument("--best", action="store_true", help="print only the best file")
+    c.set_defaults(func=lambda a: print(compare(a.paths)[a.best]))
     a = p.parse_args()
     a.func(a)

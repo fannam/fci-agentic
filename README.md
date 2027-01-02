@@ -37,6 +37,12 @@ cases, and continues the earlier run. The popular ones are AIME 2026 and 2024 (m
 [tau2-bench](https://github.com/sierra-research/tau2-bench) in solo mode (tool use). Questions and grading are the
 official ones, but the token budget and Python tool are FPT's, so don't compare these scores with public leaderboards.
 
+`scripts/tune.sh` first tests whether the GPU can train Dory with LoRA on examples of up to 12,288 tokens, then compares
+settings on the same 164 cases: the usual ones, a prompt, the prompt with a thinking limit, and the best of these at 1
+and 4 loops. It stops any benchmark that is running. `scripts/tune.sh confirm` then checks the winner on different cases.
+The settings are in `configs/tune/`. The Vietnamese rule cases come from
+[vi-rulearena](https://huggingface.co/datasets/IchikaHoshino/vi-rulearena).
+
 If it stops, run the same command again: finished cases are kept. The report is saved in
 `runs/vi-dory2-loops2-full.txt` and every conversation in the `.jsonl` file beside it. **Stop the instance
 afterwards, because it is billed while it is on.**

@@ -125,8 +125,8 @@ def grade_livecode(row, answer):
 
 @cache
 def _livecode_rows():
-    """The 40 newest problems rated hard, from contests between February and April 2025."""
-    path = DATA / "livecodebench-hard40.json"
+    """The 80 problems rated hard, oldest first, from contests between January and April 2025."""
+    path = DATA / "livecodebench-hard.json"
     if not path.exists():
         rows = []
         with urllib.request.urlopen(LCB_URL, timeout=120) as r:
@@ -134,15 +134,16 @@ def _livecode_rows():
                 row = json.loads(line)
                 if row["difficulty"] == "hard":
                     rows.append(row)
-        rows = sorted(rows, key=lambda x: (x["contest_date"], x["question_id"]))[-40:]
+        rows = sorted(rows, key=lambda x: (x["contest_date"], x["question_id"]))
         DATA.mkdir(exist_ok=True)
         path.write_text(json.dumps(rows))
     return json.loads(path.read_text())
 
 
-def livecode():
+def livecode(newest=True):
+    """The 40 newest hard problems, or the 40 before them."""
     out = []
-    for row in _livecode_rows():
+    for row in _livecode_rows()[-40:] if newest else _livecode_rows()[:-40]:
         if row["starter_code"]:
             how = f"Complete this starter code:\n```python\n{row['starter_code']}\n```"
         else:

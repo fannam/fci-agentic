@@ -12,3 +12,4 @@ weights/
 *.key
 *credentials*.json
 data/
+.venv-train/
